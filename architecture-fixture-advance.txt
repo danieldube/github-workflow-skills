@@ -1,0 +1,1 @@
+Architecture fixture: advance test base
