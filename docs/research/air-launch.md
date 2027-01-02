@@ -60,3 +60,31 @@ In Codex CLI 0.180.0, use the same read-only launcher and add the following opti
 - **IDE-owned cancellation.** In CLion, add a disposable Shell Script run configuration in `air-expected` that starts `sleep 18` in the background, records the shell and child PIDs to a temporary file, waits for the child, then writes a completion marker. From Codex, invoke that configuration with `waitForExit: true` and a 30-second tool timeout. Once both processes exist, send SIGINT to the Codex process group. In the observed run, Codex exited 1. The shell and sleep child were in a separate process group and both were alive two seconds later. The probe wrote its completion marker at the normal end and both processes exited. The fixture revision was `6fecd48e0c775944f3cb291b2b90415e216ee58b`; the probe script and IDE configuration blobs were `8925478238d2c7c592fdb99cc7f0f41a9ef1e9a9` and `a4c4e491138e5340aaa7b82a7743c8bfbc973c62`.
 
 The operator chose an unattended workflow with no approval prompt during a run. [Issue #34](https://github.com/danieldube/github-workflow-skills/issues/34) owns defining and enforcing scoped GitHub writes for that workflow, and depends on the [GitHub authority experiment](https://github.com/danieldube/github-workflow-skills/issues/32). Interactive skills continue to require explicit publication approval under P1.
+
+## Controller experiment
+
+### Bind the approved test target
+
+| Strategy | Trade-off |
+| --- | --- |
+| Give Codex the CLion tool and put the intended path and configuration in its instructions | Uses the existing IDE workflow. The decoy succeeded with the same tool approval, so instructions alone cannot enforce the target. |
+| Run CLI tests directly in a pinned checkout | A small subprocess wrapper can enforce the directory and command. It needs project-specific evidence that the CLI invocation reproduces the designated IDE setup and hooks. |
+| Dispatch the test through an argument-checking controller | Preserves CLion’s configured test execution. The controller adds a fixed contract for the canonical path, revision and config. Roles must lack a second route to the unrestricted execution tool. |
+
+Select the controller. The loopback MCP probe kept the tool call outside Codex and rejected the wrong project, wrong configuration and stale revision before dispatch. The accepted test ran through CLion, returned exit 8 and printed the expected fixture marker and Git revision. The controller also checks the configuration bytes and revision again after completion. This proves validation of requests routed through the controller. The prototype does not enforce isolation of autonomous roles from alternate shell and MCP routes.
+
+### Stop or reconcile an IDE-owned job
+
+| Strategy | Trade-off |
+| --- | --- |
+| Interrupt the CLI and its process group | Works for its local shell children. The live test showed that an IDE-owned job has a different group and continues. |
+| Wait for the IDE job to end and reject its result after cancellation | Works with existing configurations. It delays recovery and needs a deadline and a reliable end-of-job observation. |
+| Run the IDE test under a bounded worker lease | The worker can stop its test process group after cancellation or at the deadline. The controller can wait for proof before continuing. This requires an approved test entrypoint that supports the lease. |
+
+Select the bounded worker. Removing the lease stopped a CLion-started `sleep 30` with worker exit 75 and an empty test process group. The same worker stopped the job at the deadline while the lease file remained present. The test job and worker were bounded and disposable. Production qualification requires binding this worker to the operator’s designated test, reliable recovery after controller interruption, and an equivalent process policy on each supported platform. [Chipping’s pinned process-group helper](https://github.com/chippingway/chipping-orchestrator/blob/c27b982d1ea7d45528b0af4d9e0b324464fae4ff/orchestrator/agents/process_groups.py) documents the alternative of stopping a process group owned by the supervisor. [MCP Streamable HTTP specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+
+Reproduce on Linux with the trusted expected and decoy fixtures open in CLion. The probe creates uniquely named temporary run configurations in the expected fixture, runs CTest and two bounded sleep jobs, and removes the configurations. Pass the configured loopback CLion MCP endpoint from `codex mcp list`.
+
+```bash
+python evaluation/air/probe_bound_run.py probe "$expected_project" "$decoy_project" "$clion_mcp_endpoint"
+```
