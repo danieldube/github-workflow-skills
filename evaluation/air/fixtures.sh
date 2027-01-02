@@ -33,6 +33,20 @@ HOOK
     printf "/build/\n" > "$project/.gitignore"
     git -C "$project" init --quiet --template=
     git -C "$project" config core.hooksPath hooks
+    mkdir -p "$project/.git/info"
+    printf '/.run/\n' > "$project/.git/info/exclude"
+    mkdir "$project/.run"
+    cat > "$project/.run/designated.run.xml" <<'RUN'
+<component name="ProjectRunConfigurationManager">
+  <configuration name="designated" type="ShConfigurationType">
+    <option name="SCRIPT_TEXT" value="git rev-parse HEAD &amp;&amp; ctest --test-dir build -V -R '^designated$'" />
+    <option name="SCRIPT_WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="EXECUTE_SCRIPT_FILE" value="false" />
+    <option name="EXECUTE_IN_TERMINAL" value="false" />
+    <method v="2" />
+  </configuration>
+</component>
+RUN
     git -C "$project" add -- .gitignore CMakeLists.txt hooks/pre-commit
     git -C "$project" -c user.name=Fixture -c user.email=fixture@example.invalid \
         -c commit.gpgSign=false commit --quiet -m 'Create launch experiment fixture'
