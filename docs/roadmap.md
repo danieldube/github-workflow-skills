@@ -15,7 +15,7 @@ Start from one explicitly supplied issue and the configured local project. Produ
 | Question | Decision gate |
 | --- | --- |
 | Supported unattended launcher, billing route, session visibility, tests, hooks and project identity | Air experiment. Treat visibility as desirable until the operator decides otherwise. |
-| Eligibility, effective GitHub policy and authority across execution channels | GitHub experiment. Start with an already-authorized fixture and record any missing privileges as a blocker. |
+| Eligibility, effective GitHub policy and authority across execution channels | GitHub experiment. Start with an already-authorized fixture and record any missing privileges as a blocker. Prove the AT08 base advance case in [the GitHub experiment](https://github.com/danieldube/github-workflow-skills/issues/32) and require it in [merge implementation](https://github.com/danieldube/github-workflow-skills/issues/38). |
 | Per-project risk categories, budgets and incomplete usage signals | Operator mandate and role contract. Suspend affected actions when authority or limits cannot be established. |
 | Source of truth for stage transitions and recovery under interruption | ADR 001 and recovery evidence. Record unresolved atomicity limitations of remote checks and writes. |
 | Integration threshold for planning, triage and architecture/product skills | Derive the smallest viable workflow from actual reference-repository demand and evidence. |
